@@ -91,3 +91,12 @@ b.K[0]=0.123; console.log(JSON.stringify({same, indep: a.K[0]!==0.123}));
 """
     out = json.loads(subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True, cwd=ROOT).stdout)
     assert out["same"] and out["indep"]
+
+
+def test_core_js_loads_as_a_browser_script():
+    """In the page there is no `module`: the file must put its API on the global object as EGP."""
+    code = ("const vm=require('vm'),fs=require('fs');const g={};vm.createContext(g);"
+            "vm.runInContext(fs.readFileSync('site/core.js','utf8'),g);"
+            "console.log(JSON.stringify({egp: typeof g.EGP, market: typeof (g.EGP||{}).Market}))")
+    out = json.loads(subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True, cwd=ROOT).stdout)
+    assert out == {"egp": "object", "market": "function"}

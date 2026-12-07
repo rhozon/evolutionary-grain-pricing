@@ -16,6 +16,21 @@ Q_MARKET = 0  # the app gives every market the tables learned in this one
 EP_KEYS = {"2012 drought": "2012", "2020-22 boom": "2020-22", "2023-24 fall": "2023-24"}
 
 
+def _finite(x):
+    if isinstance(x, dict):
+        return {k: _finite(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_finite(v) for v in x]
+    if isinstance(x, (float, np.floating)):
+        return float(x) if np.isfinite(x) else None
+    return x
+
+
+def strict_json(obj) -> str:
+    """JSON that browsers parse: NaN and infinities (an experiment with nothing to measure) become null."""
+    return json.dumps(_finite(obj), separators=(",", ":"), allow_nan=False)
+
+
 def encode_q(q) -> str:
     return base64.b64encode(np.ascontiguousarray(q, dtype="<f4").tobytes()).decode("ascii")
 
@@ -82,7 +97,7 @@ def main():
     c = json.loads((ex.RES / "calvano.json").read_text())
     out["calvano"] = {"delta_mean": c["delta_mean"], "delta_min": c["delta_min"], "delta_max": c["delta_max"], "runs": len(c["runs"]),
                       "converged": sum(r["converged"] for r in c["runs"])}
-    (SITE / "data.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
+    (SITE / "data.json").write_text(strict_json(out), encoding="utf-8")
 
 
 if __name__ == "__main__":

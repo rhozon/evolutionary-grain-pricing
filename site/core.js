@@ -1,7 +1,7 @@
 /* The weekly procurement market of egp/sim.py, line for line, for the browser.
    Same random stream (mulberry32), same order of draws, same updates, so a run here with the
    same seed, inputs and grid reproduces the Python run. Arrays are flat: buyer (r, i) is r*n + i. */
-(function (root) {
+(function (glob) {
   "use strict";
   var NA = 15, D0 = 0, RHO_Z = 0.9, G_SIZE = 0.02, ASP_W = 0.1, EMA_W = 0.25, SEL_W = 1 / 13;
   var K_EXIT = 0.2, K_ENTRY = 0.5, VACANCY = 4, ALPHA = 0.15, GAMMA = 0.95, NS = 2 * NA * NA;
@@ -273,5 +273,5 @@
 
   var api = { NA: NA, NS: NS, D0: D0, Rng: Rng, Market: Market, nashMargin: nashMargin, monopsonyMargin: monopsonyMargin,
     marginGrid: marginGrid, deltaWeek: deltaWeek, profitParts: profitParts, profitSym: profitSym, symShare: symShare };
-  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.EGP = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else glob.EGP = api;
 })(this);

@@ -59,6 +59,7 @@
     e5T: 'Armazenagem e frete: basis relativo médio (fração do preço CBOT)', e5H: ['Compradores', 'Cenário', 'Basis médio', 'Diferença safra - entressafra', 'Praças distantes'],
     e5c: { base: 'Calibrado', storage: 'Mais armazenagem na fazenda (dh pela metade)', freight: 'Frete 30% mais barato (φ x 0,7)' }, e5k: { routines: 'Só rotinas', learners: 'Todos aprendem' },
     eps: { '2012': 'Seca nos EUA, 2012', '2020-22': 'Alta de 2020-2022', '2023-24': 'Queda de 2023-2024' },
+    e1Note: 'Δ vem dos lucros médios dos 25 anos (Calvano et al.): 0 no lucro de Nash, 1 no de monopsônio conjunto. Fora da safra os dois lucros ficam muito próximos, então pequenas diferenças de lucro movem muito o Δ; a coluna lucro / lucro de Nash é a leitura mais estável.',
     calv: 'Conferência do algoritmo no ambiente de Calvano et al. (2020): Δ médio {m} em {k} sementes (de {a} a {b}).',
     corr: 'Correlação semanal do basis médio com o observado: só rotinas {r}, todos aprendem {l}.'
   } : {
@@ -112,6 +113,7 @@
     e5T: 'Storage and freight: mean relative basis (share of the CBOT price)', e5H: ['Buyers', 'Scenario', 'Mean basis', 'Harvest - off-season', 'Distant markets'],
     e5c: { base: 'Calibrated', storage: 'More on-farm storage (dh halved)', freight: 'Freight 30% cheaper (φ x 0.7)' }, e5k: { routines: 'Routines only', learners: 'All learn' },
     eps: { '2012': 'US drought, 2012', '2020-22': 'The 2020-2022 boom', '2023-24': 'The 2023-2024 fall' },
+    e1Note: 'Δ comes from profits averaged over the 25 years (Calvano et al.): 0 at the Nash profit, 1 at the joint-monopsony profit. Off-season the two profits are very close, so small profit gaps move Δ a lot; the profit / Nash profit column is the steadier reading.',
     calv: 'Check of the algorithm in the environment of Calvano et al. (2020): mean Δ {m} over {k} seeds ({a} to {b}).',
     corr: 'Weekly correlation of the mean basis with the observed one: routines only {r}, all learn {l}.'
   };
@@ -614,6 +616,7 @@
     body.appendChild(table(T.e1H, Rz.e1.map(function (x) {
       return [x.learners + ' / ' + Rz.best_n, num(x.delta, 2), num(x.delta_harvest, 2), num(x.delta_off, 2), num(x.profit_to_nash, 2), pct(x.rb, 2), pct(x.learner_size_end, 0), pct(x.converged_share, 0)];
     })));
+    body.appendChild(el('p', { 'class': 'egp-note', text: T.e1Note }));
     var C = D.calvano;
     body.appendChild(el('p', { 'class': 'egp-note', text: fill(T.calv, { m: num(C.delta_mean, 2), k: C.runs, a: num(C.delta_min, 2), b: num(C.delta_max, 2) }) }));
     body.appendChild(el('h4', { text: T.e4T }));
@@ -637,5 +640,5 @@
   root.textContent = T.loading;
   fetch(root.getAttribute('data-src')).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
     D = d; build(); setProduct(); render();
-  }).catch(function () { root.textContent = T.failed; });
+  }).catch(function (e) { if (window.console) console.error(e); root.textContent = T.failed; });
 })();
