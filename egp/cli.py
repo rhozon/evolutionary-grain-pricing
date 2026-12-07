@@ -56,5 +56,24 @@ def calvano():
     print(d.round(3), d.mean().round(3), [r["periods"] for r in runs])
 
 
+
+def experiments(product, t_max="2000000"):
+    from egp import experiments as ex
+    d = panel((FIT_YEARS[0], TEST_YEARS[1]))
+    d = d[d["product"] == product]
+    t0 = time.time()
+    r1, Qs = ex.e1(product, d, t_max=int(t_max))
+    np.savez_compressed(RES / f"q_{product}.npz", **{f"k{k}": q.astype(np.float32) for k, q in Qs.items()})
+    n = r1["n"]
+    out = {"e1": r1,
+           "e2": {"learners": ex.e2(product, d, Qs[n], n), "one_learner": ex.e2(product, d, Qs[1], 1)},
+           "e3": ex.e3_kappa(product, d),
+           "e4": ex.e4(product, d, Qs),
+           "e5": ex.e5(product, d, Qs),
+           "oos": ex.out_of_sample(product, panel(TEST_YEARS)),
+           "seconds": round(time.time() - t0)}
+    save(f"exp_{product}.json", out)
+
+
 if __name__ == "__main__":
     globals()[sys.argv[1]](*sys.argv[2:])

@@ -1,0 +1,226 @@
+"""Experiments on the calibrated market (results/fit_<product>_n<N>.json; N with the lowest J).
+
+E1  Share of Q-learning buyers, 0 to 100%: collusion index, farm-gate basis, who survives selection.
+E2  Punishment: one buyer raises its bid for one week (its one-week best response); how do rivals answer?
+E3  Selection on the real CBOT path: sizes of learners against routines; the routines' harvest discount.
+E4  Real episodes (2012 drought, 2020-22 boom, 2023-24 fall): model basis against the observed one.
+E5  Storage and freight: halve the harvest pressure dh; cut freight phi by 30%.
+"""
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+import numpy as np
+
+from egp import calibrate, market, moments, qlearn, run, sim
+
+RES = Path(__file__).resolve().parents[1] / "results"
+SEEDS = (1, 2, 3)
+
+
+# ---------------------------------------------------------------- the calibrated market
+def best_fit(product):
+    fits = [json.loads(p.read_text()) for p in sorted(RES.glob(f"fit_{product}_n*.json"))]
+    return min(fits, key=lambda r: r["J"]), fits
+
+
+def theta_of(fit):
+    return tuple(fit["theta"][k] for k in calibrate.NAMES)
+
+
+def par_of(theta):
+    c0, phi, mu, dh, rz, sigz = theta
+    return (mu, dh, run.RHO, run.SIG, sigz, rz)
+
+
+def nrel_of(d, product, theta):
+    return sim.netback(theta[0], theta[1], run.inputs(d, product)[4])
+
+
+def warm(mk, F, harv):
+    """The burn-in of run.simulate: ten stationary years at the first price."""
+    mk.run(np.full(run.BURN, F[0]), np.resize(harv[:52], run.BURN), h_next=harv[0])
+
+
+# ---------------------------------------------------------------- summaries
+def delta_path(out, harv, mu, dh):
+    """Weekly collusion index, averaged over markets with an alive buyer."""
+    T, R, _ = out["m"].shape
+    res = np.full(T, np.nan)
+    for t in range(T):
+        A = (sim.D0 + dh * harv[t]) / mu
+        v = [qlearn.delta_week(out["s"][t, r], out["m"][t, r], out["K"][t, r], A, mu)
+             for r in range(R) if (out["K"][t, r] > 0).any()]
+        if v and np.isfinite(v).any():
+            res[t] = np.nanmean(v)
+    return res
+
+
+def summarize(out, harv, theta, F, every=4):
+    mu, dh = theta[2], theta[3]
+    dl = delta_path(out, harv, mu, dh)
+    rb = out["price"] / F[:, None] - 1
+    K, typ = out["K"], out["typ"]
+    lk = np.where(typ == 1, K, 0).sum(axis=(1, 2)) / np.maximum(K.sum(axis=(1, 2)), 1e-12)
+    return {"delta": float(np.nanmean(dl)), "delta_harvest": float(np.nanmean(dl[harv == 1])),
+            "delta_off": float(np.nanmean(dl[harv == 0])), "rb": float(np.nanmean(rb)),
+            "rb_harvest": float(np.nanmean(rb[harv == 1])), "rb_off": float(np.nanmean(rb[harv == 0])),
+            "learner_size_end": float(lk[-1]), "learner_size_path": lk[::every].round(4).tolist(),
+            "delta_path": np.round(dl[::every], 4).tolist(), "rb_path": np.round(np.nanmean(rb, axis=1)[::every], 5).tolist()}
+
+
+# ---------------------------------------------------------------- E1 and E3
+def e1(product, d, t_max=qlearn.T_MAX, seeds=SEEDS):
+    """For each learner share: pretrain the learners in the stationary calibrated market, then run the
+    real 2001-2025 path with selection on (learners keep learning, without exploring)."""
+    fit, _ = best_fit(product)
+    theta, n = theta_of(fit), fit["n"]
+    wk, F, harv, _, _ = run.inputs(d, product)
+    rows, Qs = [], {}
+    for k in range(n + 1):
+        share = k / n
+        for seed in seeds:
+            mk, info = qlearn.pretrain(nrel_of(d, product, theta), n, par_of(theta), share, product, seed=seed, t_max=t_max)
+            if seed == seeds[0]:
+                Qs[k] = mk.Q.copy()
+            warm(mk, F, harv)
+            s = summarize(mk.run(F, harv), harv, theta, F)
+            s.update({"share": share, "learners": k, "seed": seed, **info})
+            rows.append(s)
+    return {"product": product, "n": n, "theta": fit["theta"], "weeks": [str(w.date()) for w in wk[::4]], "rows": rows}, Qs
+
+
+def e3_kappa(product, d, seeds=SEEDS):
+    """Routines only, real path: the harvest discount kappa and the margin target m* as selection runs."""
+    fit, _ = best_fit(product)
+    theta, n = theta_of(fit), fit["n"]
+    wk, F, harv, _, _ = run.inputs(d, product)
+    res = []
+    for seed in seeds:
+        mk = sim.Market(nrel_of(d, product, theta), n, par_of(theta), seed=seed)
+        warm(mk, F, harv)
+        kap, ms = [], []
+        for a in range(0, len(F), 52):
+            mk.run(F[a:a + 52], harv[a:a + 52], h_next=harv[min(a + 52, len(F) - 1)])
+            alive = mk.K > 0
+            kap.append(float(mk.kappa[alive].mean()))
+            ms.append(float(mk.mstar[alive].mean()))
+        res.append({"seed": seed, "kappa": kap, "mstar": ms})
+    mN = market.nash_margin(n, sim.D0 / theta[2], theta[2])
+    mNh = market.nash_margin(n, (sim.D0 + theta[3]) / theta[2], theta[2])
+    return {"years": [str(w.year) for w in wk[::52]], "runs": res, "nash_off": mN, "nash_harvest": mNh,
+            "nash_gap": mNh - mN}
+
+
+# ---------------------------------------------------------------- E2
+def best_response(grid, m, K, A, mu, i):
+    best, bv = 0, -np.inf
+    for a, g in enumerate(grid):
+        x = m.copy()
+        x[i] = g
+        v = market.profits(x, K, A, mu)[i]
+        if v > bv:
+            best, bv = a, v
+    return best
+
+
+def e2(product, d, Q, learners, at=50, weeks=25):
+    """Stationary off-season market, greedy play. In each market, buyer 0 (a learner) plays its one-week
+    best response once; the rivals' margins are traced for `weeks` weeks, averaged over markets."""
+    fit, _ = best_fit(product)
+    theta, n = theta_of(fit), fit["n"]
+    mu = theta[2]
+    A = sim.D0 / mu
+    nrel = nrel_of(d, product, theta)
+    base = sim.Market(nrel, n, par_of(theta), learner_share=learners / n, seed=11, Q=Q)
+    T = at + weeks
+    one, zero = np.ones(1), np.zeros(1, np.int64)
+    pre = base.run(np.ones(at), np.zeros(at, np.int64), learn=False, select=False)
+    R = len(nrel)
+    own, rival, pre_own, pre_rival = [], [], [], []
+    for r in range(R):
+        mk = copy.deepcopy(base)
+        a = best_response(mk.grid, pre["m"][-1, r].copy(), mk.K[r], A, mu, 0)
+        path = [mk.run(one, zero, learn=False, select=False, force=(r, 0, a))["m"][0, r]]
+        for _ in range(weeks - 1):
+            path.append(mk.run(one, zero, learn=False, select=False)["m"][0, r])
+        path = np.array(path)
+        own.append(path[:, 0])
+        rival.append(path[:, 1:].mean(axis=1))
+        pre_own.append(pre["m"][-5:, r, 0].mean())
+        pre_rival.append(pre["m"][-5:, r, 1:].mean())
+    mN, mM = market.nash_margin(n, A, mu), market.monopsony_margin(n, A, mu)
+    return {"learners": learners, "n": n, "own": np.mean(own, 0).tolist(), "rival": np.mean(rival, 0).tolist(),
+            "pre_own": float(np.mean(pre_own)), "pre_rival": float(np.mean(pre_rival)), "nash": mN, "mono": mM}
+
+
+# ---------------------------------------------------------------- E4
+EPISODES = {"2012 drought": ("2012-05-01", "2012-12-31"), "2020-22 boom": ("2020-03-01", "2022-06-30"),
+            "2023-24 fall": ("2023-01-01", "2024-12-31")}
+
+
+def e4(product, d, Qs, seeds=SEEDS):
+    """Weekly cross-market mean relative basis: observed against routines-only and learners-only models."""
+    fit, _ = best_fit(product)
+    theta, n = theta_of(fit), fit["n"]
+    wk, F, harv, regions, km = run.inputs(d, product)
+    x = d[d["product"] == product]
+    obs = (x["price"] / x["F"] - 1).groupby(x["week"]).mean().reindex(wk).to_numpy()
+    sims = {}
+    for label, k in (("routines", 0), ("learners", n)):
+        paths = []
+        for seed in seeds:
+            mk = sim.Market(nrel_of(d, product, theta), n, par_of(theta), learner_share=k / n, seed=seed, Q=Qs[k])
+            warm(mk, F, harv)
+            paths.append(np.nanmean(mk.run(F, harv)["price"] / F[:, None] - 1, axis=1))
+        sims[label] = np.mean(paths, axis=0)
+    ep = {}
+    for name, (a, b) in EPISODES.items():
+        m = (wk >= np.datetime64(a)) & (wk <= np.datetime64(b))
+        ep[name] = {"weeks": [str(w.date()) for w in wk[m]], "F": F[m].round(2).tolist(), "observed": np.round(obs[m], 4).tolist(),
+                    **{k: np.round(v[m], 4).tolist() for k, v in sims.items()}}
+    ok = np.isfinite(obs)
+    corr = {k: float(np.corrcoef(obs[ok], v[ok])[0, 1]) for k, v in sims.items()}
+    return {"episodes": ep, "corr_level": corr}
+
+
+# ---------------------------------------------------------------- E5
+def e5(product, d, Qs, seeds=SEEDS):
+    fit, _ = best_fit(product)
+    theta, n = theta_of(fit), fit["n"]
+    wk, F, harv, _, km = run.inputs(d, product)
+    cases = {"base": theta, "storage (dh x 0.5)": theta[:3] + (theta[3] * 0.5,) + theta[4:],
+             "freight (phi x 0.7)": theta[:1] + (theta[1] * 0.7,) + theta[2:]}
+    out = {}
+    for label, k in (("routines", 0), ("learners", n)):
+        for cname, th in cases.items():
+            rb, rbh, far = [], [], []
+            for seed in seeds:
+                mk = sim.Market(nrel_of(d, product, th), n, par_of(th), learner_share=k / n, seed=seed, Q=Qs[k])
+                warm(mk, F, harv)
+                o = mk.run(F, harv)
+                r = o["price"] / F[:, None] - 1
+                rb.append(np.nanmean(r))
+                rbh.append(np.nanmean(r[harv == 1]) - np.nanmean(r[harv == 0]))
+                far.append(np.nanmean(r[:, km > np.median(km)]))
+            out[f"{label} | {cname}"] = {"rb": float(np.mean(rb)), "harvest_gap": float(np.mean(rbh)),
+                                         "rb_far": float(np.mean(far))}
+    return out
+
+
+# ---------------------------------------------------------------- out of sample
+def out_of_sample(product, d_test):
+    fit, fits = best_fit(product)
+    obs = json.loads((RES / f"observed_{product}.json").read_text())["test"]
+    rows = {}
+    for f in fits:
+        m = calibrate.sim_moments(d_test[d_test["product"] == product], product, theta_of(f), f["n"])
+        rows[f["n"]] = dict(zip(calibrate.ALL, m.tolist()))
+    return {"best_n": fit["n"], "observed": obs, "simulated": rows}
+
+
+def save(name, obj):
+    RES.mkdir(exist_ok=True)
+    (RES / name).write_text(json.dumps(obj, indent=1), encoding="utf-8")

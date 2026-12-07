@@ -22,7 +22,7 @@ Each week t, in every market:
    exits, and after 4 weeks the slot is taken by an entrant copying the most profitable incumbent
    (its routine, or its Q table if it is a learner).
 
-The random stream is mulberry32, implemented identically in site/sim.js, so the browser app runs
+The random stream is mulberry32, implemented identically in site/core.js, so the browser app runs
 the same model draw for draw.
 """
 from __future__ import annotations
@@ -53,7 +53,7 @@ def _imul(a, b):
 
 @njit(cache=True)
 def uniform(st):
-    """mulberry32: st[0] holds the 32-bit state. Same output as the JS function in site/sim.js."""
+    """mulberry32: st[0] holds the 32-bit state. Same output as the JS function in site/core.js."""
     a = (st[0] + np.uint64(0x6D2B79F5)) & np.uint64(0xFFFFFFFF)
     st[0] = a
     t = _imul(a ^ (a >> np.uint64(15)), a | np.uint64(1))

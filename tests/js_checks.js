@@ -1,6 +1,6 @@
-// node tests/js_checks.js case.json out.json: runs site/sim.js on a case written by test_js_port.py
+// node tests/js_checks.js case.json out.json: runs site/core.js on a case written by test_js_port.py
 const fs = require("fs");
-const EGP = require("../site/sim.js");
+const EGP = require("../site/core.js");
 const c = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const mk = new EGP.Market({ nrel: c.nrel, n: c.n, par: c.par, learnerShare: c.learner_share, seed: c.seed, grid: c.grid });
 const out = { price: [], m: [], K: [] };

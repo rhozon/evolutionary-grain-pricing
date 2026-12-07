@@ -80,13 +80,16 @@
   }
 
   /* One week. Ft: CBOT price; h, hn: harvest flags of this and next week.
-     opts: {explore, epsBeta, step0, learn, select, force: {r, i, a}} (force: a learner's action, for the
-     punishment experiment). Returns this week's prices, margins, shares, sizes, types and searches. */
+     opts: {explore, epsBeta, step0, learn, select, force: {r, i, a}, human: {r, i, m}}. force fixes a
+     learner's action (the punishment experiment); human sets buyer (r, i)'s margin by hand (the app's
+     player: it neither searches nor learns, but selection treats it like anyone else). Returns this
+     week's prices, margins, shares, sizes, types, searches and what each routine did (ev: 0 kept its
+     routine, 1 imitated, 2 mutated). Neither option changes the random stream of the other buyers. */
   Market.prototype.step = function (Ft, h, hn, opts) {
     opts = opts || {};
     var explore = !!opts.explore, epsBeta = opts.epsBeta === undefined ? 4e-6 : opts.epsBeta;
     var learn = opts.learn === undefined ? true : opts.learn, select = opts.select === undefined ? true : opts.select;
-    var step0 = opts.step0 || 0, force = opts.force || null;
+    var step0 = opts.step0 || 0, force = opts.force || null, human = opts.human || null;
     var R = this.R, n = this.n, p = this.par, mu = p[0], dh = p[1], rho = p[2], sig = p[3], sigz = p[4], rz = p[5];
     var zs = Math.sqrt(1 - rz * rz) * sigz, grid = this.grid, rng = this.rng;
     if (this.Flast === null) {
@@ -95,7 +98,8 @@
     }
     var Fp = this.Flast, A = (this.d0 + dh * h) / mu, tt = this.t;
     var res = { price: new Float64Array(R), m: new Float64Array(R * n), s: new Float64Array(R * n), K: new Float64Array(R * n),
-      typ: new Int32Array(R * n), search: new Int32Array(R), act: new Int32Array(R * n), state: new Int32Array(R * n) };
+      typ: new Int32Array(R * n), search: new Int32Array(R), act: new Int32Array(R * n), state: new Int32Array(R * n),
+      ev: new Int32Array(R * n), e: new Float64Array(R * n), N: new Float64Array(R) };
     var m = new Float64Array(n), s = new Float64Array(n), e = new Float64Array(n), act = new Int32Array(n);
     for (var r = 0; r < R; r++) {
       var o = r * n, zp = this.z[r];
@@ -105,6 +109,7 @@
       for (i = 0; i < n; i++) {
         b = o + i;
         if (this.K[b] <= 0) { m[i] = 0; continue; }
+        if (human && human.r === r && human.i === i) { m[i] = human.m; this.bid[b] = Nt - human.m * Ft; continue; }
         if (this.typ[b] === 0) {
           var b1 = this.bid[b] + this.beta[b] * (Nt - Np);
           var bb = b1 + this.lam[b] * (Nt - (this.mstar[b] + this.kappa[b] * h) * Ft - b1);
@@ -135,19 +140,27 @@
       var num = 0, sw = 0;
       for (i = 0; i < n; i++) {
         s[i] /= den; e[i] = s[i] * m[i]; num += s[i] * (Nt - m[i] * Ft); sw += s[i];
-        res.m[o + i] = m[i]; res.s[o + i] = s[i]; res.act[o + i] = act[i];
+        res.m[o + i] = m[i]; res.s[o + i] = s[i]; res.act[o + i] = act[i]; res.e[o + i] = e[i];
       }
+      res.N[r] = Nt;
       res.price[r] = sw > 0 ? num / sw : NaN;
       // 3-5. learning
       for (i = 0; i < n; i++) {
         b = o + i;
         if (this.K[b] <= 0) continue;
+        if (human && human.r === r && human.i === i) {
+          this.ema[b] = (1 - EMA_W) * this.ema[b] + EMA_W * e[i];
+          this.sel[b] = (1 - SEL_W) * this.sel[b] + SEL_W * e[i];
+          continue;
+        }
         this.ema[b] = (1 - EMA_W) * this.ema[b] + EMA_W * e[i];
         this.sel[b] = (1 - SEL_W) * this.sel[b] + SEL_W * e[i];
         if (this.typ[b] === 0) {
           if (e[i] < this.asp[b] && rng.uniform() < rho) {
             res.search[r] += 1;
+            res.ev[b] = 2;
             if (rng.uniform() < 0.5) {
+              res.ev[b] = 1;
               var best = -1, bv = -1e300;
               for (j = 0; j < n; j++) if (j !== i && this.K[o + j] > 0 && this.ema[o + j] > bv) { bv = this.ema[o + j]; best = j; }
               if (best >= 0) {

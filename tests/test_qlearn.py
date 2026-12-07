@@ -35,3 +35,8 @@ def test_delta_series_is_zero_at_nash_and_one_at_monopsony():
         s = market.shares(-np.full(n, m), np.ones(n), A, mu)[0]
         got = qlearn.delta_week(s, np.full(n, m), np.ones(n), A, mu)
         assert np.isclose(got, want, atol=1e-9)
+
+
+def test_delta_week_undefined_for_a_lone_buyer():
+    s = market.shares(-np.array([0.02, 0.0]), np.array([1.0, 0.0]), 2.0, 0.02)[0]
+    assert np.isnan(qlearn.delta_week(s, np.array([0.02, 0.0]), np.array([1.0, 0.0]), 2.0, 0.02))

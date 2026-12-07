@@ -91,6 +91,8 @@ def delta_week(s, m, K, A, mu):
     joint-monopsony profits at the same outside option."""
     alive = K > 0
     n = int(alive.sum())
+    if n < 2:  # a lone buyer: Nash and monopsony coincide, the index is undefined
+        return float("nan")
     pi = float((s * m)[alive].mean())
     pn = market.profits(np.full(n, market.nash_margin(n, A, mu)), np.ones(n), A, mu)[0]
     pm = market.profits(np.full(n, market.monopsony_margin(n, A, mu)), np.ones(n), A, mu)[0]

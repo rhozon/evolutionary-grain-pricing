@@ -1,4 +1,4 @@
-"""site/sim.js must reproduce egp/sim.py: same seed, inputs and grid give the same path."""
+"""site/core.js must reproduce egp/sim.py: same seed, inputs and grid give the same path."""
 import json
 import shutil
 import subprocess
@@ -54,9 +54,25 @@ def test_js_forced_action(tmp_path):
 
 
 def test_js_benchmarks_match():
-    code = ("const E=require('./site/sim.js');console.log(JSON.stringify([E.nashMargin(2,4,0.25),E.monopsonyMargin(2,4,0.25),"
+    code = ("const E=require('./site/core.js');console.log(JSON.stringify([E.nashMargin(2,4,0.25),E.monopsonyMargin(2,4,0.25),"
             "E.marginGrid(0.01,0.1,3,0.04)]))")
     out = json.loads(subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True, cwd=ROOT).stdout)
     assert np.isclose(out[0], market.nash_margin(2, 4, 0.25), atol=1e-12)
     assert np.isclose(out[1], market.monopsony_margin(2, 4, 0.25), atol=1e-12)
     assert np.allclose(out[2], sim.margin_grid(0.01, 0.1, 3, 0.04), atol=1e-12)
+
+
+def test_js_human_player_with_greedy_margin_exits():
+    code = """
+const E=require('./site/core.js');
+const mk=new E.Market({nrel:[0.9,0.9],n:3,par:[0.01,0.1,0.3,0.01,0.0,0.7],seed:3});
+let w, kept=0, alive=0, exits=0, prevK=1;
+for(let t=0;t<400;t++){ const h=(t%52)>=5&&(t%52)<=17?1:0;
+  w=mk.step(60,h,h,{human:{r:0,i:0,m:mk.grid[14]}});
+  if(prevK>0){ alive++; if(w.m[0]===mk.grid[14]) kept++; if(w.K[0]===0) exits++; }
+  prevK=w.K[0]; }
+console.log(JSON.stringify({kept, alive, exits}));
+"""
+    out = json.loads(subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True, cwd=ROOT).stdout)
+    assert out["kept"] == out["alive"]  # the hand-set margin applies in every week the slot starts alive
+    assert out["exits"] >= 1  # a buyer that pays far below its rivals loses its suppliers and leaves
