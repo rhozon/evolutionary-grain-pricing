@@ -5,5 +5,6 @@ __pycache__/
 .superpowers/
 work/
 results/round1/
+results/round2/
 results/log_*
 results/*.npz

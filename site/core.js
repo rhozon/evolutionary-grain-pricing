@@ -257,17 +257,21 @@
     return c;
   };
 
-  /* Collusion index of one market-week (qlearn.delta_week). */
-  function deltaWeek(s, m, K, A, mu) {
+  /* Mean profit per alive buyer of one market-week, with the symmetric Nash and joint-monopsony profits
+     at the same outside option (experiments.profit_parts); null with fewer than two buyers. */
+  function profitParts(s, m, K, A, mu) {
     var pi = 0, n = 0;
     for (var i = 0; i < s.length; i++) if (K[i] > 0) { pi += s[i] * m[i]; n++; }
-    if (n === 0) return NaN;
-    pi /= n;
-    var pn = profitSym(n, A, mu, nashMargin(n, A, mu)), pm = profitSym(n, A, mu, monopsonyMargin(n, A, mu));
-    return (pi - pn) / (pm - pn);
+    if (n < 2) return null;
+    return [pi / n, profitSym(n, A, mu, nashMargin(n, A, mu)), profitSym(n, A, mu, monopsonyMargin(n, A, mu))];
+  }
+  /* Collusion index of one market-week (qlearn.delta_week). */
+  function deltaWeek(s, m, K, A, mu) {
+    var p = profitParts(s, m, K, A, mu);
+    return p ? (p[0] - p[1]) / (p[2] - p[1]) : NaN;
   }
 
   var api = { NA: NA, NS: NS, D0: D0, Rng: Rng, Market: Market, nashMargin: nashMargin, monopsonyMargin: monopsonyMargin,
-    marginGrid: marginGrid, deltaWeek: deltaWeek, profitSym: profitSym, symShare: symShare };
+    marginGrid: marginGrid, deltaWeek: deltaWeek, profitParts: profitParts, profitSym: profitSym, symShare: symShare };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.EGP = api;
 })(this);

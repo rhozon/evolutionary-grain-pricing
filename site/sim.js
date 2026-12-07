@@ -14,14 +14,14 @@
     mapT: 'Praças do Paraná: preço do modelo como fração da CBOT (cor) e tamanho do maior comprador (raio)', lon: 'Longitude', lat: 'Latitude',
     upd: 'Atualização da semana que passou', updH: ['Estado', 'Ação (margem)', 'Explorou?', 'Recompensa (ganho)', 'Q antes', 'Q depois'],
     updNote: 'Q novo = Q antigo + 0,15 x (recompensa + 0,95 x melhor Q do estado seguinte - Q antigo).', expl: 'Continuar explorando (ε decai como no treino)',
-    dPre: 'Margem dos rivais, semanas 1 a 8: com desvio menos sem', dPost: 'Δ da praça, semanas 1 a 8: com desvio menos sem',
+    dPre: 'Margem dos rivais, semanas 1 a 8: com desvio menos sem', noDev: 'O lance mais lucrativo da semana é o que esse comprador já ia dar: não há desvio a responder. Escolha outra margem no seletor ou outra praça.',
     loading: 'Carregando...', failed: 'Não foi possível carregar os dados. Recarregue a página para tentar de novo.',
     product: 'Grão', soy: 'Soja', corn: 'Milho', learners: 'Compradores que aprendem (Q-learning) por praça',
     lnone: 'Nenhum: só rotinas', lone: 'Um, entre rotinas', lall: 'Todos', seed: 'Semente',
     tabs: ['Mercado semana a semana', 'Dentro da cabeça do comprador', 'Seleção, 2001-2025', 'Teste de punição', 'Você é um comprador', 'Modelo x dados'],
     start: 'Começar em', next: 'Próxima semana', play: 'Rodar', pause: 'Pausar', reset: 'Recomeçar', speed: 'Semanas por passo',
     week: 'Semana', cbot: 'CBOT em R$/saca', harvest: 'Safra', yes: 'sim', no: 'não', basisM: 'Basis médio do modelo', basisO: 'Basis médio observado',
-    ofCbot: 'do preço CBOT', searches: 'Rotinas revistas na semana', delta: 'Índice de conluio (Δ) na semana',
+    ofCbot: 'do preço CBOT', searches: 'Rotinas revistas na semana', delta: 'Índice de conluio (Δ) desde o início',
     pathT: 'Basis relativo médio das 19 praças: modelo e observado (preço / CBOT - 1)', modelL: 'Modelo', obsL: 'Observado (SIMA)',
     tblH: ['Praça', 'km até Paranaguá', 'Netback R$/saca', 'Preço do modelo', 'Preço observado', 'Compradores (tipo, tamanho, margem % CBOT)'],
     chipNote: 'R = rotina (Nelson-Winter), Q = aprende por reforço, V = você. Clique numa praça para ver por dentro.',
@@ -39,7 +39,7 @@
     runSel: 'Rodar 2001-2025', selSay: 'Roda a trajetória real da CBOT inteira com seleção: quem ganha menos que a média encolhe, quem cai abaixo de 20% do tamanho sai, e a vaga vai para um entrante que copia o mais lucrativo.',
     sizeT: 'Fatia do tamanho dos compradores que aprendem', kapT: 'Rotinas: margem alvo m* e desconto de safra κ (média das praças)',
     kapNote: 'A linha tracejada é quanto a margem de Nash sobe na safra, quando guardar o grão vale menos para o produtor. Se κ chega perto dela, a seleção descobriu sozinha o desconto de safra.',
-    exits: 'Saídas', entries: 'Entradas', deltaY: 'Índice de conluio Δ médio', learnSize: 'Tamanho dos que aprendem no fim', mstarL: 'm* médio', kapL: 'κ médio', gapL: 'Diferença de Nash safra - entressafra',
+    exits: 'Saídas', entries: 'Entradas', deltaY: 'Índice de conluio Δ, 2001-2025', learnSize: 'Tamanho dos que aprendem no fim', mstarL: 'm* médio', kapL: 'κ médio', gapL: 'Diferença de Nash safra - entressafra',
     punSay: 'O mercado depois do treino, com o calendário da safra se repetindo e o preço CBOT parado. Na primeira semana fora da safra depois de três anos, o comprador 1 da praça escolhida aumenta o lance (margem menor) por uma semana, o desvio que mais paga naquela semana. O mesmo mercado também roda sem o desvio (linhas tracejadas): a diferença entre os dois é a resposta ao desvio.',
     punCfg: 'Quem compra', punAll: 'Todos aprendem', punOne: 'Um aprende, rivais são rotinas', punAct: 'Desvio (margem por uma semana)', bestDev: 'o mais lucrativo na semana',
     punRun: 'Desviar', punT: 'Margens depois do desvio (% do preço CBOT)', devL: 'Quem desviou', rivL: 'Rivais (média)', devB: 'Quem desviou, sem desvio', rivB: 'Rivais, sem desvio', nashL: 'Nash', monoL: 'Monopsônio conjunto',
@@ -54,7 +54,7 @@
     momNames: { mean_rb: 'Basis relativo médio', km_slope: 'Inclinação por 100 km', disp: 'Dispersão das praças', ar1_local: 'AR(1) do basis local', sd_dlocal: 'Desvio da variação semanal local', harvest: 'Efeito safra', beta1: 'Repasse em 1 semana (conferência)', beta4: 'Repasse em 4 semanas (conferência)', asym: 'Assimetria do repasse (conferência)' },
     momNote: 't = (modelo - dados) / desvio de bootstrap em blocos de 52 semanas. Os três últimos não entram na calibração: o preço observado carrega o prêmio de Paranaguá, que o modelo não vê.',
     fitT: 'Ajuste por número de compradores por praça (N)', fitH: ['N', 'J', 'c0', 'φ', 'μ', 'dh', 'ρz', 'σz'],
-    e1T: 'Mais compradores que aprendem: conluio e preço ao produtor (média de 3 sementes, 2001-2025)', e1H: ['Compradores que aprendem', 'Δ médio', 'Δ na safra', 'Δ fora', 'Basis relativo', 'Tamanho dos que aprendem no fim', 'Convergiram no treino'],
+    e1T: 'Mais compradores que aprendem: conluio e preço ao produtor (média de 3 sementes, 2001-2025)', e1H: ['Compradores que aprendem', 'Δ', 'Δ na safra', 'Δ fora da safra', 'Lucro / lucro de Nash', 'Basis relativo', 'Tamanho dos que aprendem no fim', 'Convergiram no treino'],
     e4T: 'Episódios reais: basis relativo médio', episode: 'Episódio', routinesL: 'Modelo, só rotinas', learnersL: 'Modelo, todos aprendem',
     e5T: 'Armazenagem e frete: basis relativo médio (fração do preço CBOT)', e5H: ['Compradores', 'Cenário', 'Basis médio', 'Diferença safra - entressafra', 'Praças distantes'],
     e5c: { base: 'Calibrado', storage: 'Mais armazenagem na fazenda (dh pela metade)', freight: 'Frete 30% mais barato (φ x 0,7)' }, e5k: { routines: 'Só rotinas', learners: 'Todos aprendem' },
@@ -67,14 +67,14 @@
     mapT: 'Markets in Paraná: model price as a share of CBOT (colour) and size of the largest buyer (radius)', lon: 'Longitude', lat: 'Latitude',
     upd: 'Update from the week that just passed', updH: ['State', 'Action (margin)', 'Explored?', 'Reward (earnings)', 'Q before', 'Q after'],
     updNote: 'New Q = old Q + 0.15 x (reward + 0.95 x best Q of the next state - old Q).', expl: 'Keep exploring (ε decays as in training)',
-    dPre: "Rivals' margin, weeks 1 to 8: with minus without the deviation", dPost: 'Market Δ, weeks 1 to 8: with minus without the deviation',
+    dPre: "Rivals' margin, weeks 1 to 8: with minus without the deviation", noDev: 'The most profitable bid this week is the one this buyer would make anyway: there is no deviation to answer. Pick another margin in the selector, or another market.',
     loading: 'Loading...', failed: 'The data could not be loaded. Reload the page to try again.',
     product: 'Grain', soy: 'Soybeans', corn: 'Corn', learners: 'Buyers who learn (Q-learning) per market',
     lnone: 'None: routines only', lone: 'One, among routines', lall: 'All', seed: 'Seed',
     tabs: ['The market, week by week', "Inside a buyer's head", 'Selection, 2001-2025', 'Punishment test', 'You are a buyer', 'Model against data'],
     start: 'Start in', next: 'Next week', play: 'Run', pause: 'Pause', reset: 'Restart', speed: 'Weeks per step',
     week: 'Week', cbot: 'CBOT in R$/bag', harvest: 'Harvest', yes: 'yes', no: 'no', basisM: 'Model mean basis', basisO: 'Observed mean basis',
-    ofCbot: 'of the CBOT price', searches: 'Routines revised this week', delta: 'Collusion index (Δ) this week',
+    ofCbot: 'of the CBOT price', searches: 'Routines revised this week', delta: 'Collusion index (Δ) since the start',
     pathT: 'Mean relative basis of the 19 markets: model and observed (price / CBOT - 1)', modelL: 'Model', obsL: 'Observed (SIMA)',
     tblH: ['Market', 'km to Paranaguá', 'Netback R$/bag', 'Model price', 'Observed price', 'Buyers (type, size, margin % CBOT)'],
     chipNote: 'R = routine (Nelson-Winter), Q = learns by reinforcement, Y = you. Click a market to look inside.',
@@ -92,7 +92,7 @@
     runSel: 'Run 2001-2025', selSay: 'Runs the whole real CBOT path with selection: buyers who earn less than the average shrink, a buyer below 20% of its size leaves, and the slot goes to an entrant who copies the most profitable one.',
     sizeT: 'Share of size held by buyers who learn', kapT: 'Routines: target margin m* and harvest discount κ (mean over markets)',
     kapNote: 'The dashed line is how much the Nash margin rises at harvest, when storing grain is worth less to the farmer. If κ approaches it, selection has found the harvest discount on its own.',
-    exits: 'Exits', entries: 'Entries', deltaY: 'Mean collusion index Δ', learnSize: 'Size of learners at the end', mstarL: 'Mean m*', kapL: 'Mean κ', gapL: 'Nash gap, harvest - off-season',
+    exits: 'Exits', entries: 'Entries', deltaY: 'Collusion index Δ, 2001-2025', learnSize: 'Size of learners at the end', mstarL: 'Mean m*', kapL: 'Mean κ', gapL: 'Nash gap, harvest - off-season',
     punSay: 'The market after training, with the harvest calendar repeating and the CBOT price held still. In the first off-season week after three years, buyer 1 in the chosen market raises its bid (a lower margin) for one week, the deviation that pays most that week. The same market also runs without the deviation (dashed lines): the gap between the two is the answer to the deviation.',
     punCfg: 'Who buys', punAll: 'All learn', punOne: 'One learns, rivals are routines', punAct: 'Deviation (margin for one week)', bestDev: 'the most profitable that week',
     punRun: 'Deviate', punT: 'Margins after the deviation (% of the CBOT price)', devL: 'The deviator', rivL: 'Rivals (mean)', devB: 'The deviator, no deviation', rivB: 'Rivals, no deviation', nashL: 'Nash', monoL: 'Joint monopsony',
@@ -107,7 +107,7 @@
     momNames: { mean_rb: 'Mean relative basis', km_slope: 'Slope per 100 km', disp: 'Dispersion across markets', ar1_local: 'AR(1) of local basis', sd_dlocal: 'Sd of weekly local change', harvest: 'Harvest effect', beta1: 'Pass-through, 1 week (check)', beta4: 'Pass-through, 4 weeks (check)', asym: 'Pass-through asymmetry (check)' },
     momNote: 't = (model - data) / bootstrap sd with 52-week blocks. The last three are not calibration targets: the observed price carries the Paranaguá premium, which the model does not see.',
     fitT: 'Fit by number of buyers per market (N)', fitH: ['N', 'J', 'c0', 'φ', 'μ', 'dh', 'ρz', 'σz'],
-    e1T: 'More buyers who learn: collusion and the farm-gate price (mean of 3 seeds, 2001-2025)', e1H: ['Buyers who learn', 'Mean Δ', 'Δ at harvest', 'Δ off-season', 'Relative basis', 'Size of learners at the end', 'Converged in training'],
+    e1T: 'More buyers who learn: collusion and the farm-gate price (mean of 3 seeds, 2001-2025)', e1H: ['Buyers who learn', 'Δ', 'Δ at harvest', 'Δ off-season', 'Profit / Nash profit', 'Relative basis', 'Size of learners at the end', 'Converged in training'],
     e4T: 'Real episodes: mean relative basis', episode: 'Episode', routinesL: 'Model, routines only', learnersL: 'Model, all learn',
     e5T: 'Storage and freight: mean relative basis (share of the CBOT price)', e5H: ['Buyers', 'Scenario', 'Mean basis', 'Harvest - off-season', 'Distant markets'],
     e5c: { base: 'Calibrated', storage: 'More on-farm storage (dh halved)', freight: 'Freight 30% cheaper (φ x 0.7)' }, e5k: { routines: 'Routines only', learners: 'All learn' },
@@ -201,14 +201,18 @@
     if (S.explore) { opts.explore = true; opts.step0 = 750000; }
     return mk.step(P.F[t], hAt(t), t + 1 < P.F.length ? hAt(t + 1) : hAt(t), opts);
   }
-  function deltaOf(w, t) {
-    var n = P.n, R = P.regions.length, mu = P.par[0], A = (D.D0 + P.par[1] * hAt(t)) / mu, v = 0, c = 0;
+  /* Calvano's index on mean profits over the weeks run so far (experiments.aggregate_delta): each week,
+     the mean over markets of profit per buyer and of the Nash and joint-monopsony profits. */
+  function acc0() { return { pi: 0, pn: 0, pm: 0, c: 0 }; }
+  function accAdd(a, w, h) {
+    var n = P.n, R = P.regions.length, mu = P.par[0], A = (D.D0 + P.par[1] * h) / mu, x = [0, 0, 0], c = 0;
     for (var r = 0; r < R; r++) {
-      var d = E.deltaWeek(Array.from(w.s.slice(r * n, r * n + n)), Array.from(w.m.slice(r * n, r * n + n)), Array.from(w.K.slice(r * n, r * n + n)), A, mu);
-      if (isFinite(d)) { v += d; c++; }
+      var p = E.profitParts(Array.from(w.s.slice(r * n, r * n + n)), Array.from(w.m.slice(r * n, r * n + n)), Array.from(w.K.slice(r * n, r * n + n)), A, mu);
+      if (p) { x[0] += p[0]; x[1] += p[1]; x[2] += p[2]; c++; }
     }
-    return c ? v / c : NaN;
+    if (c) { a.pi += x[0] / c; a.pn += x[1] / c; a.pm += x[2] / c; a.c++; }
   }
+  function accDelta(a) { return a.c ? (a.pi - a.pn) / (a.pm - a.pn) : NaN; }
   function meanRb(w, t) { var s = 0, c = 0; for (var r = 0; r < w.price.length; r++) if (isFinite(w.price[r])) { s += w.price[r] / P.F[t] - 1; c++; } return c ? s / c : NaN; }
   function obsRb(r, t) { var v = P.obs[r][t]; return v == null ? null : v / 1000; }
   function obsMean(t) { return P.obsMean[t] == null ? null : P.obsMean[t] / 1000; }
@@ -219,12 +223,12 @@
     warm(mk);
     var t = 0, w = null;
     for (; t < startIdx; t++) w = stepReal(mk, t);
-    RT = { mk: mk, t: t, w: w, start: startIdx, lab: [], model: [], obs: [], hist: [], sel: { r: 0, i: 0 } };
+    RT = { mk: mk, t: t, w: w, start: startIdx, acc: acc0(), lab: [], model: [], obs: [], hist: [], sel: { r: 0, i: 0 } };
   }
   function advance(k) {
     for (var j = 0; j < k && RT.t < P.F.length; j++) {
       var t = RT.t, w = stepReal(RT.mk, t), asp = Float64Array.from(RT.mk.asp);
-      RT.w = w; RT.t++;
+      RT.w = w; RT.t++; accAdd(RT.acc, w, hAt(t));
       RT.lab.push(P.weeks[t]); RT.model.push(meanRb(w, t)); RT.obs.push(obsMean(t));
       RT.hist.push({ t: t, m: w.m, e: w.e, asp: asp, ev: w.ev, K: w.K, typ: w.typ });
       if (RT.hist.length > 156) RT.hist.shift();
@@ -320,7 +324,7 @@
       cards.appendChild(card(T.basisM, pct(meanRb(w, t)), T.ofCbot));
       cards.appendChild(card(T.basisO, pct(obsMean(t)), T.ofCbot));
       cards.appendChild(card(T.searches, String(srch)));
-      cards.appendChild(card(T.delta, num(deltaOf(w, t), 2)));
+      cards.appendChild(card(T.delta, num(accDelta(RT.acc), 2)));
       ch.data.labels = RT.lab; ch.data.datasets[0].data = RT.model; ch.data.datasets[1].data = RT.obs; ch.update();
       var vals = P.regions.map(function (reg, r) { return w.price[r] / P.F[t] - 1; }), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
       mp.data.datasets[0].data = P.regions.map(function (reg, r) { return { x: reg.lon, y: reg.lat, name: reg.name, v: vals[r] }; });
@@ -426,7 +430,7 @@
       out.innerHTML = '';
       var k = kOf(P, S.learners), mk = makeMarket(k, S.seed), n = P.n, R = P.regions.length;
       warm(mk);
-      var labY = [], size = [], labW = [], kap = [], mst = [], ex = 0, en = 0, prevK = Float64Array.from(mk.K), dl = 0, dc = 0;
+      var labY = [], size = [], labW = [], kap = [], mst = [], ex = 0, en = 0, prevK = Float64Array.from(mk.K), acc = acc0();
       for (var t = 0; t < P.F.length; t++) {
         var w = stepReal(mk, t), ls = 0, tot = 0;
         for (var b = 0; b < R * n; b++) {
@@ -437,7 +441,7 @@
         }
         prevK = Float64Array.from(w.K);
         if (t % 4 === 0) { labW.push(P.weeks[t]); size.push(tot > 0 ? ls / tot : null); }
-        var d = deltaOf(w, t); if (isFinite(d)) { dl += d; dc++; }
+        accAdd(acc, w, hAt(t));
         if (t % 52 === 51 || t === P.F.length - 1) {
           var sk = 0, sm = 0, c = 0;
           for (var b2 = 0; b2 < R * n; b2++) if (mk.K[b2] > 0 && mk.typ[b2] === 0) { sk += mk.kappa[b2]; sm += mk.mstar[b2]; c++; }
@@ -445,7 +449,7 @@
         }
       }
       var cards = el('div', { 'class': 'egp-cards' });
-      cards.appendChild(card(T.deltaY, num(dl / dc, 2)));
+      cards.appendChild(card(T.deltaY, num(accDelta(acc), 2)));
       cards.appendChild(card(T.learnSize, pct(size[size.length - 1])));
       cards.appendChild(card(T.exits, String(ex)));
       cards.appendChild(card(T.entries, String(en)));
@@ -497,18 +501,17 @@
       var A = (D.D0 + dh * hc(t0)) / mu;
       var m0 = Array.from(mk.mlast.slice(r * n, r * n + n)), K0 = Array.from(mk.K.slice(r * n, r * n + n));
       var a = act >= 0 ? act : bestResponse(mk.grid, m0, K0, A, mu, 0), base = mk.clone();
-      var od = [], ob = [], rd = [], rb = [], dd = [], db = [], lab = [];
+      var od = [], ob = [], rd = [], rb = [], lab = [];
       function riv(w, M) { var s = 0, c = 0; for (var j = 1; j < n; j++) if (M.K[r * n + j] > 0) { s += w.m[r * n + j]; c++; } return c ? s / c : null; }
-      function dR(w) { var Aw = (D.D0 + dh * w.h) / mu; return E.deltaWeek(Array.from(w.s.slice(r * n, r * n + n)), Array.from(w.m.slice(r * n, r * n + n)), Array.from(w.K.slice(r * n, r * n + n)), Aw, mu); }
       for (var j = 0; j < W; j++) {
         var tt = t0 + j, o = { learn: false, select: false };
         if (j === 0) o.force = { r: r, i: 0, a: a };
         var wd = mk.step(1, hc(tt), hc(tt + 1), o), wb = base.step(1, hc(tt), hc(tt + 1), { learn: false, select: false });
-        wd.h = wb.h = hc(tt);
-        od.push(wd.m[r * n]); ob.push(wb.m[r * n]); rd.push(riv(wd, mk)); rb.push(riv(wb, base)); dd.push(dR(wd)); db.push(dR(wb)); lab.push(String(j));
+        od.push(wd.m[r * n]); ob.push(wb.m[r * n]); rd.push(riv(wd, mk)); rb.push(riv(wb, base)); lab.push(String(j));
       }
       function gap(x, y) { var s = 0, c = 0; for (var i = 1; i <= 8; i++) if (x[i] != null && y[i] != null && isFinite(x[i] - y[i])) { s += x[i] - y[i]; c++; } return c ? s / c : NaN; }
-      out.appendChild(el('div', { 'class': 'egp-cards' }, [card(T.dPre, pct(gap(rd, rb), 2)), card(T.dPost, num(gap(dd, db), 2))]));
+      if (od[0] === ob[0]) out.appendChild(el('p', { 'class': 'egp-say', text: T.noDev }));
+      else out.appendChild(el('div', { 'class': 'egp-cards' }, [card(T.dPre, pct(gap(rd, rb), 2))]));
       var Aoff = D.D0 / mu, mN = E.nashMargin(n, Aoff, mu), mM = E.monopsonyMargin(n, Aoff, mu), dsh = { borderDash: [4, 3], pointRadius: 0 };
       chart('pun', out, { type: 'line', data: { labels: lab, datasets: [line(T.devL, od, COL.learner, { pointRadius: 2 }), line(T.devB, ob, COL.learner, dsh),
         line(T.rivL, rd, COL.routine, { pointRadius: 2 }), line(T.rivB, rb, COL.routine, dsh),
@@ -609,7 +612,7 @@
     })));
     body.appendChild(el('h4', { text: T.e1T }));
     body.appendChild(table(T.e1H, Rz.e1.map(function (x) {
-      return [x.learners + ' / ' + Rz.best_n, num(x.delta, 2), num(x.delta_harvest, 2), num(x.delta_off, 2), pct(x.rb, 2), pct(x.learner_size_end, 0), pct(x.converged_share, 0)];
+      return [x.learners + ' / ' + Rz.best_n, num(x.delta, 2), num(x.delta_harvest, 2), num(x.delta_off, 2), num(x.profit_to_nash, 2), pct(x.rb, 2), pct(x.learner_size_end, 0), pct(x.converged_share, 0)];
     })));
     var C = D.calvano;
     body.appendChild(el('p', { 'class': 'egp-note', text: fill(T.calv, { m: num(C.delta_mean, 2), k: C.runs, a: num(C.delta_min, 2), b: num(C.delta_max, 2) }) }));

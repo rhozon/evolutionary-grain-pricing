@@ -58,17 +58,65 @@ def delta_path(out, harv, mu, dh):
     return res
 
 
+def profit_parts(out, harv, mu, dh):
+    """Weekly mean profit per alive buyer, and the symmetric Nash and joint-monopsony profits at the same
+    outside option, averaged over markets with at least two alive buyers (NaN where there is none)."""
+    T, R, _ = out["m"].shape
+    pi, pn, pm = np.full(T, np.nan), np.full(T, np.nan), np.full(T, np.nan)
+    cache = {}
+    for t in range(T):
+        A = (sim.D0 + dh * harv[t]) / mu
+        a, b, c = [], [], []
+        for r in range(R):
+            alive = out["K"][t, r] > 0
+            k = int(alive.sum())
+            if k < 2:
+                continue
+            if (k, harv[t]) not in cache:
+                cache[k, harv[t]] = tuple(market.profits(np.full(k, f(k, A, mu)), np.ones(k), A, mu)[0]
+                                          for f in (market.nash_margin, market.monopsony_margin))
+            a.append(float((out["s"][t, r] * out["m"][t, r])[alive].mean()))
+            b.append(cache[k, harv[t]][0]); c.append(cache[k, harv[t]][1])
+        if a:
+            pi[t], pn[t], pm[t] = np.mean(a), np.mean(b), np.mean(c)
+    return pi, pn, pm
+
+
+def aggregate_delta(out, harv, mu, dh):
+    """Collusion index of Calvano et al. on mean profits over the weeks (not a mean of weekly ratios,
+    which explodes off-season, where Nash and joint-monopsony profits are close): all weeks, harvest, off."""
+    pi, pn, pm = profit_parts(out, harv, mu, dh)
+    ok = np.isfinite(pi)
+    res = {}
+    for k, w in (("all", ok), ("harvest", ok & (harv == 1)), ("off", ok & (harv == 0))):
+        res[k] = float(market.delta(pi[w].mean(), pn[w].mean(), pm[w].mean())) if w.any() else float("nan")
+        res["profit_to_nash_" + k] = float(pi[w].mean() / pn[w].mean()) if w.any() else float("nan")
+    return res
+
+
 def summarize(out, harv, theta, F, every=4):
     mu, dh = theta[2], theta[3]
     dl = delta_path(out, harv, mu, dh)
+    ag = aggregate_delta(out, harv, mu, dh)
+    pi, pn, pm = profit_parts(out, harv, mu, dh)
+    yearly = []
+    for a in range(0, len(pi), 52):
+        w = np.isfinite(pi[a:a + 52])
+        yearly.append(round(float(market.delta(pi[a:a + 52][w].mean(), pn[a:a + 52][w].mean(), pm[a:a + 52][w].mean())), 4)
+                      if w.any() else None)
+    alive = out["K"] > 0
+    mh = float(out["m"][(harv == 1)[:, None, None] & alive].mean())
+    mo = float(out["m"][(harv == 0)[:, None, None] & alive].mean())
     rb = out["price"] / F[:, None] - 1
     K, typ = out["K"], out["typ"]
     lk = np.where(typ == 1, K, 0).sum(axis=(1, 2)) / np.maximum(K.sum(axis=(1, 2)), 1e-12)
-    return {"delta": float(np.nanmean(dl)), "delta_harvest": float(np.nanmean(dl[harv == 1])),
-            "delta_off": float(np.nanmean(dl[harv == 0])), "rb": float(np.nanmean(rb)),
+    return {"delta": ag["all"], "delta_harvest": ag["harvest"], "delta_off": ag["off"],
+            "profit_to_nash": ag["profit_to_nash_all"], "profit_to_nash_harvest": ag["profit_to_nash_harvest"],
+            "profit_to_nash_off": ag["profit_to_nash_off"], "margin_harvest": mh, "margin_off": mo,
+            "delta_weekly_mean": float(np.nanmean(dl)), "rb": float(np.nanmean(rb)),
             "rb_harvest": float(np.nanmean(rb[harv == 1])), "rb_off": float(np.nanmean(rb[harv == 0])),
             "learner_size_end": float(lk[-1]), "learner_size_path": lk[::every].round(4).tolist(),
-            "delta_path": np.round(dl[::every], 4).tolist(), "rb_path": np.round(np.nanmean(rb, axis=1)[::every], 5).tolist()}
+            "delta_year": yearly, "rb_path": np.round(np.nanmean(rb, axis=1)[::every], 5).tolist()}
 
 
 # ---------------------------------------------------------------- E1 and E3
@@ -143,6 +191,7 @@ def e2(product, mk0, learners, warmup=156, weeks=26):
     R = len(mk.nrel)
     A = (sim.D0 + dh * h[t0]) / mu
     paths = {"own_dev": [], "own_base": [], "riv_dev": [], "riv_base": []}
+    tried = 0
     for r in range(R):
         dev, base = copy.deepcopy(mk), copy.deepcopy(mk)
         alive = mk.K[r] > 0
@@ -157,12 +206,16 @@ def e2(product, mk0, learners, warmup=156, weeks=26):
             mb = base.run(np.ones(1), h[t:t + 1], learn=False, select=False, h_next=h[t + 1])["m"][0, r]
             od.append(md[0]); ob.append(mb[0])
             rd.append(md[1:][dev.K[r, 1:] > 0].mean()); rb.append(mb[1:][base.K[r, 1:] > 0].mean())
+        tried += 1
+        if abs(od[0] - ob[0]) < 1e-12:  # the best response is what it plays anyway: no deviation to answer
+            continue
         for k, v in zip(paths, (od, ob, rd, rb)):
             paths[k].append(v)
-    out = {k: np.mean(v, axis=0).tolist() for k, v in paths.items()}
-    out.update({"learners": learners, "n": n, "markets": len(paths["own_dev"]), "harvest": h[t0:t0 + weeks].tolist(),
-                "nash": market.nash_margin(n, A, mu), "mono": market.monopsony_margin(n, A, mu),
-                "rival_gap_mean_8w": float(np.mean(np.array(out["riv_dev"][1:9]) - np.array(out["riv_base"][1:9])))})
+    out = {k: (np.mean(v, axis=0).tolist() if v else []) for k, v in paths.items()}
+    gap = (float(np.mean(np.array(out["riv_dev"][1:9]) - np.array(out["riv_base"][1:9]))) if paths["own_dev"] else float("nan"))
+    out.update({"learners": learners, "n": n, "markets": len(paths["own_dev"]), "markets_tried": tried,
+                "harvest": h[t0:t0 + weeks].tolist(), "nash": market.nash_margin(n, A, mu),
+                "mono": market.monopsony_margin(n, A, mu), "rival_gap_mean_8w": gap})
     return out
 
 

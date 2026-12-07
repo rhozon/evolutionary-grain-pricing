@@ -64,7 +64,7 @@ def results_block(product, d, fit, fits, exp):
     for k in sorted({r["learners"] for r in rows}):
         g = [r for r in rows if r["learners"] == k]
         e1.append({"learners": k, **{f: float(np.mean([r[f] for r in g])) for f in
-                   ("delta", "delta_harvest", "delta_off", "rb", "rb_harvest", "rb_off", "learner_size_end", "converged_share")}})
+                   ("delta", "delta_harvest", "delta_off", "profit_to_nash", "rb", "rb_harvest", "rb_off", "learner_size_end", "converged_share")}})
     e4 = exp["e4"]
     e4 = {"episodes": {EP_KEYS.get(k, k): v for k, v in e4["episodes"].items()}, "corr_level": e4["corr_level"]}
     return {"best_n": fit["n"], "observed": obs, "sim_fit": sim_fit, "sim_test": exp["oos"]["simulated"][str(fit["n"])],

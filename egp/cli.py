@@ -68,7 +68,7 @@ def calvano():
 
 
 
-def experiments(product, t_max="2000000"):
+def experiments(product, t_max="5000000"):
     from egp import experiments as ex
     d = panel((FIT_YEARS[0], TEST_YEARS[1]))
     d = d[d["product"] == product]
