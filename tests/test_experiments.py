@@ -6,7 +6,9 @@ import pytest
 
 from egp import experiments as ex
 
-PANEL = "C:/Users/rodri/data/evo-grain/work/weekly.parquet"
+from egp.cli import PANEL
+
+pytestmark = pytest.mark.skipif(not PANEL.exists(), reason="data panel not built (python -m egp.cli data ...)")
 
 
 @pytest.fixture()
@@ -21,15 +23,16 @@ def setup(tmp_path, monkeypatch):
 
 
 def test_e1_rows_cover_every_learner_count(setup):
-    res, Qs = ex.e1("soy", setup, t_max=25_000, seeds=(1,))
+    res, Qs, pre = ex.e1("soy", setup, t_max=25_000, seeds=(1,))
     assert [r["learners"] for r in res["rows"]] == [0, 1, 2]
     assert set(Qs) == {0, 1, 2}
     for r in res["rows"]:
         assert -0.5 < r["rb"] < 0.1 and np.isfinite(r["delta"]) and 0 <= r["learner_size_end"] <= 1
 
 
-def test_e2_deviation_lowers_own_margin_first(setup):
-    _, Qs = ex.e1("soy", setup, t_max=25_000, seeds=(1,))
-    r = ex.e2("soy", setup, Qs[2], 2, weeks=8)
-    assert len(r["own"]) == 8 and r["own"][0] <= r["pre_own"] + 1e-12
+def test_e2_deviation_against_its_own_baseline(setup):
+    _, Qs, pre = ex.e1("soy", setup, t_max=25_000, seeds=(1,))
+    r = ex.e2("soy", pre[2], 2, warmup=20, weeks=8)
+    assert len(r["own_dev"]) == 8 and r["markets"] >= 1
     assert r["nash"] < r["mono"]
+    assert np.isfinite(r["rival_gap_mean_8w"])

@@ -12,7 +12,9 @@ Each week t, in every market:
    z_rt is a local AR(1) shock to the netback (local freight, crushing demand), sd sigz.
    Q-learning buyers pick a margin from a 15-point grid by their Q table.
 2. Farmers split the grain on offer by the logit of market.py; storing is the outside option, and is
-   worth more to the farmer off-season than at harvest, when bins are full: A_t = (d0 + dh h_t)/mu.
+   worth more to the farmer off-season than at harvest, when bins are full: A_t = (d0 + dh h_t)/mu, with
+   d0 = 0 (off-season the farmer is indifferent between storing and selling at the netback) and dh the
+   loss of value of storing at harvest, as a share of F.
 3. Earnings per unit offered are e_i = s_i m_i (share times margin, both relative to F).
 4. Satisficing: a routine buyer whose earnings fall below its aspiration searches with probability
    rho; half the time it imitates the routine of the best rival, otherwise it mutates its routine
@@ -36,7 +38,7 @@ from egp import market
 
 RHO_Z = 0.9        # default weekly persistence of the local netback shock (estimated in calibrate.py)
 NA = 15            # actions of a Q-learner
-D0 = 0.04          # value of storing off-season, share of F (about two months of storage and interest)
+D0 = 0.0           # off-season, storing is worth the netback to the farmer: the outside option is 0
 G_SIZE = 0.02      # speed of selection on sizes
 ASP_W = 0.1        # aspiration update weight
 EMA_W = 0.25       # weight of the short earnings average used to pick whom to imitate

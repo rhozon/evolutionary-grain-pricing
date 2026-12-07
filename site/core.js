@@ -3,7 +3,7 @@
    same seed, inputs and grid reproduces the Python run. Arrays are flat: buyer (r, i) is r*n + i. */
 (function (root) {
   "use strict";
-  var NA = 15, D0 = 0.04, RHO_Z = 0.9, G_SIZE = 0.02, ASP_W = 0.1, EMA_W = 0.25, SEL_W = 1 / 13;
+  var NA = 15, D0 = 0, RHO_Z = 0.9, G_SIZE = 0.02, ASP_W = 0.1, EMA_W = 0.25, SEL_W = 1 / 13;
   var K_EXIT = 0.2, K_ENTRY = 0.5, VACANCY = 4, ALPHA = 0.15, GAMMA = 0.95, NS = 2 * NA * NA;
 
   function Rng(seed) { this.s = seed >>> 0; }
@@ -243,6 +243,18 @@
     }
     this.bid[b] = Nt - this.mstar[b] * Ft;
     this.K[b] = K_ENTRY;
+  };
+
+  /* A deep copy: same state and same random stream from here on. */
+  Market.prototype.clone = function () {
+    var c = Object.create(Market.prototype);
+    for (var k in this) {
+      if (!Object.prototype.hasOwnProperty.call(this, k)) continue;
+      var v = this[k];
+      c[k] = ArrayBuffer.isView(v) ? v.slice() : Array.isArray(v) ? v.slice() : v;
+    }
+    c.rng = new Rng(this.rng.s);
+    return c;
   };
 
   /* Collusion index of one market-week (qlearn.delta_week). */

@@ -4,3 +4,6 @@ __pycache__/
 *.egg-info/
 .superpowers/
 work/
+results/round1/
+results/log_*
+results/*.npz

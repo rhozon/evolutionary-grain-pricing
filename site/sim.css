@@ -1,0 +1,38 @@
+#egp-app { max-width: 100%; overflow-x: hidden; margin: 1rem 0 2rem; }
+#egp-app .egp-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .6rem 1rem; margin-bottom: .8rem; }
+#egp-app .egp-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0 1rem; }
+#egp-app .egp-tabs button { font: 500 .85rem 'Source Sans 3', sans-serif; padding: .45rem .8rem; border: 1px solid #0f766e;
+  background: transparent; color: #0f766e; border-radius: 999px; cursor: pointer; }
+#egp-app .egp-tabs button.on { background: #0f766e; color: #fff; }
+#egp-app .egp-ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .6rem 1rem; margin-bottom: .8rem; }
+#egp-app .egp-ctl { display: flex; flex-direction: column; font-size: .82rem; gap: .2rem; min-width: 0; }
+#egp-app .egp-ctl span { font-weight: 600; }
+#egp-app .egp-ctl select, #egp-app .egp-ctl input { width: 100%; }
+#egp-app .egp-ctl output { font-family: 'IBM Plex Mono', monospace; font-size: .8rem; }
+#egp-app .egp-btns { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 .8rem; }
+#egp-app .egp-btns button { font: 500 .85rem 'Source Sans 3', sans-serif; padding: .4rem .8rem; border: 1px solid #475569;
+  background: transparent; color: inherit; border-radius: 6px; cursor: pointer; }
+#egp-app .egp-btns button.main { background: #0f766e; border-color: #0f766e; color: #fff; }
+#egp-app .egp-btns button:disabled { opacity: .45; cursor: default; }
+#egp-app .egp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin: .6rem 0 1rem; }
+#egp-app .egp-card { border: 1px solid rgba(127,127,127,.3); border-radius: 8px; padding: .55rem .7rem; min-width: 0; }
+#egp-app .egp-card-l { font-size: .75rem; opacity: .8; }
+#egp-app .egp-card-v { font: 600 1.05rem 'IBM Plex Mono', monospace; overflow-wrap: anywhere; }
+#egp-app .egp-card-s { font-size: .75rem; opacity: .8; }
+#egp-app .egp-chart { position: relative; height: 320px; margin: .5rem 0 1rem; }
+#egp-app .egp-chart.short { height: 240px; }
+#egp-app .egp-note { font-size: .82rem; opacity: .85; }
+#egp-app .egp-say { font-size: .9rem; border-left: 3px solid #0f766e; padding: .3rem .7rem; margin: .4rem 0 .9rem; }
+#egp-app h4 { font-size: .9rem; margin: .9rem 0 .3rem; }
+#egp-app .egp-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+#egp-app .egp-table { width: 100%; border-collapse: collapse; font-size: .8rem; display: block; overflow-x: auto; max-height: 560px; overflow-y: auto; margin-bottom: .6rem; }
+#egp-app .egp-table th, #egp-app .egp-table td { padding: .3rem .45rem; border-bottom: 1px solid rgba(127,127,127,.25); text-align: right; white-space: nowrap; }
+#egp-app .egp-table th { font-weight: 600; white-space: normal; vertical-align: bottom; position: sticky; top: 0; background: var(--bs-body-bg, #fff); }
+#egp-app .egp-table th:first-child, #egp-app .egp-table td:first-child { text-align: left; }
+#egp-app .egp-table tr.sel td { background: rgba(15,118,110,.08); }
+#egp-app .egp-chip { display: inline-block; font: 500 .72rem 'IBM Plex Mono', monospace; padding: .05rem .35rem; border-radius: 4px;
+  margin: 0 .15rem .1rem 0; color: #fff; }
+#egp-app .egp-chip.r { background: #b45309; } #egp-app .egp-chip.q { background: #6d28d9; } #egp-app .egp-chip.h { background: #0369a1; }
+#egp-app .egp-chip.x { background: #94a3b8; }
+#egp-app .egp-err { color: #b91c1c; font-size: .85rem; }
+@media (max-width: 760px) { #egp-app .egp-split { grid-template-columns: minmax(0, 1fr); } #egp-app .egp-chart { height: 280px; } }

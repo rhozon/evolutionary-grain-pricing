@@ -1,9 +1,12 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from egp import calibrate, moments, run
 
-PANEL = "C:/Users/rodri/data/evo-grain/work/weekly.parquet"
+from egp.cli import PANEL
+
+pytestmark = pytest.mark.skipif(not PANEL.exists(), reason="data panel not built (python -m egp.cli data ...)")
 
 
 def small_panel():

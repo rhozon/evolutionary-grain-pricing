@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -11,7 +12,8 @@ import pandas as pd
 
 from egp import calibrate, moments
 
-PANEL = Path("C:/Users/rodri/data/evo-grain/work/weekly.parquet")
+DATA = Path(os.environ.get("EGP_DATA", Path.home() / "data" / "evo-grain"))
+PANEL = DATA / "work" / "weekly.parquet"
 RES = Path(__file__).resolve().parents[1] / "results"
 FIT_YEARS, TEST_YEARS = (2001, 2018), (2019, 2025)
 
@@ -19,6 +21,15 @@ FIT_YEARS, TEST_YEARS = (2001, 2018), (2019, 2025)
 def panel(years):
     d = pd.read_parquet(PANEL)
     return d[d["week"].dt.year.between(*years)]
+
+
+def data(sima_panel):
+    """Build work/weekly.parquet from the SIMA weekly panel and CBOT futures (downloaded if missing)."""
+    from egp import data as dl
+    raw = DATA / "raw"
+    if not (raw / "ZS.parquet").exists():
+        dl.fetch_cbot(raw)
+    dl.build(DATA, Path(sima_panel))
 
 
 def save(name, obj):
@@ -62,11 +73,11 @@ def experiments(product, t_max="2000000"):
     d = panel((FIT_YEARS[0], TEST_YEARS[1]))
     d = d[d["product"] == product]
     t0 = time.time()
-    r1, Qs = ex.e1(product, d, t_max=int(t_max))
+    r1, Qs, pre = ex.e1(product, d, t_max=int(t_max))
     np.savez_compressed(RES / f"q_{product}.npz", **{f"k{k}": q.astype(np.float32) for k, q in Qs.items()})
     n = r1["n"]
     out = {"e1": r1,
-           "e2": {"learners": ex.e2(product, d, Qs[n], n), "one_learner": ex.e2(product, d, Qs[1], 1)},
+           "e2": {"learners": ex.e2(product, pre[n], n), "one_learner": ex.e2(product, pre[1], 1)},
            "e3": ex.e3_kappa(product, d),
            "e4": ex.e4(product, d, Qs),
            "e5": ex.e5(product, d, Qs),

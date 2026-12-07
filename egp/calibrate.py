@@ -10,7 +10,7 @@ from scipy.optimize import differential_evolution
 from egp import moments, run
 
 NAMES = ["c0", "phi", "mu", "dh", "rho_z", "sigz"]
-BOUNDS = [(0.0, 0.2), (0.0, 0.02), (0.002, 0.08), (0.0, 0.3), (0.0, 0.98), (0.0, 0.12)]
+BOUNDS = [(0.0, 0.2), (0.0, 0.02), (0.002, 0.2), (0.0, 1.0), (0.0, 0.98), (0.0, 0.12)]
 N_GRID = (2, 3, 4, 6)
 SEEDS = (1, 2, 3, 4, 5)
 BAD = 1e6
