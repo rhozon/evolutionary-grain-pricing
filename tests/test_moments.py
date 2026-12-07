@@ -52,3 +52,17 @@ def test_km_slope():
     rb = np.c_[np.full(T, -0.02), np.full(T, -0.06)]
     m = moments.compute(panel(rb), "soy")
     assert abs(m["km_slope"] - (-0.02)) < 1e-9  # -0.04 over 200 km, per 100 km
+
+
+def test_bootstrap_keeps_harvest_calendar():
+    wk = pd.date_range("2005-01-03", periods=52 * 8, freq="7D")
+    rows = []
+    for k, w in enumerate(wk):
+        h = moments.harvest_mask(pd.Series([w]), "soy")[0]
+        for r, km in (("a", 100.0), ("b", 300.0)):
+            rows.append({"week": w, "region": r, "km": km, "F": 50.0, "price": 50.0 * (0.9 - 0.03 * h)})
+    df = pd.DataFrame(rows)
+    obs = moments.compute(df, "soy")["harvest"]
+    bs = moments.bootstrap(df, "soy", B=5, seed=1)[:, moments.TARGETS.index("harvest")]
+    assert abs(obs + 0.03) < 1e-9
+    assert np.allclose(bs, obs, atol=0.003)

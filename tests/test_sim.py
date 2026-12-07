@@ -93,3 +93,13 @@ def test_local_shock_separates_identical_markets():
     b = shock.run(F, h, select=False)["price"]
     d = (b[:, 0] - b[:, 1]) / F
     assert d.std() > 0.005
+
+
+def test_running_in_chunks_equals_one_run():
+    F, h = path(300)
+    a = sim.Market(sim.netback(0.05, 0.0, [0, 0]), 2, PAR, learner_share=0.5, seed=5)
+    b = sim.Market(sim.netback(0.05, 0.0, [0, 0]), 2, PAR, learner_share=0.5, seed=5)
+    one = a.run(F, h, explore=True)
+    p1 = b.run(F[:150], h[:150], explore=True, h_next=h[150])
+    p2 = b.run(F[150:], h[150:], explore=True, step0=150)
+    assert np.allclose(one["price"], np.r_[p1["price"], p2["price"]])

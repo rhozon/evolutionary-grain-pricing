@@ -7,6 +7,7 @@ import pandas as pd
 from egp import moments, sim
 
 RHO = 0.25  # weekly probability that a buyer below its aspiration searches (fixed, not estimated)
+SIG = 0.01  # size of a routine mutation (fixed, not estimated)
 BURN = 520  # ten years at the first observed CBOT price, with harvests, before the real path starts
 
 
@@ -20,12 +21,13 @@ def inputs(d: pd.DataFrame, product: str):
 
 
 def simulate(d, product, theta, n, learner_share=0.0, seed=1, Q=None, burn=BURN, keep=False):
-    """theta = (c0, phi, mu, dh, sig, sigz). Returns (panel restricted to observed market-weeks, raw output)."""
-    c0, phi, mu, dh, sig, sigz = theta
+    """theta = (c0, phi, mu, dh, rho_z, sigz). Returns (panel restricted to observed market-weeks, raw output)."""
+    c0, phi, mu, dh, rho_z, sigz = theta
     wk, F, harv, regions, km = inputs(d, product)
-    mk = sim.Market(sim.netback(c0, phi, km), n, (mu, dh, RHO, sig, sigz), learner_share=learner_share, seed=seed, Q=Q)
+    mk = sim.Market(sim.netback(c0, phi, km), n, (mu, dh, RHO, SIG, sigz, rho_z), learner_share=learner_share, seed=seed, Q=Q)
     if burn:
-        mk.run(np.full(burn, F[0]), np.resize(harv[:52], burn) if len(harv) >= 52 else np.zeros(burn, int))
+        mk.run(np.full(burn, F[0]), np.resize(harv[:52], burn) if len(harv) >= 52 else np.zeros(burn, int),
+               h_next=harv[0])
     out = mk.run(F, harv)
     T, R = out["price"].shape
     p = pd.DataFrame({"week": np.repeat(wk, R), "region": np.tile(regions, T), "km": np.tile(km, T),

@@ -2,7 +2,8 @@
 
 Targets (calibration): mean relative basis; slope of the market-mean basis on distance (per 100 km);
 dispersion of market means around that line; AR(1) and sd of weekly changes of the local basis
-(market basis minus the cross-market mean that week); harvest minus off-season basis.
+(market basis minus the cross-market mean that week); harvest minus off-season basis, within
+market and year.
 Checks (not targets, because the observed price also carries the unobserved Paranaguá premium):
 one-week and four-week pass-through of log changes in F to log changes in the price, and the
 asymmetry beta(up) - beta(down).
@@ -60,10 +61,14 @@ def compute(df: pd.DataFrame, product: str) -> dict:
     x0, x1, dloc = map(np.concatenate, (x0, x1, dloc))
     out["ar1_local"] = float(_ols(x0, x1)[1])
     out["sd_dlocal"] = float(np.std(dloc))
-    hm = harvest_mask(d["week"], product)
-    d["yr"] = pd.to_datetime(d["week"]).dt.year
-    dev = d["rb"] - d.groupby(["region", "yr"])["rb"].transform("mean")
-    out["harvest"] = float(dev[hm].mean() - dev[~hm].mean())
+    cal = d["hweek"] if "hweek" in d else d["week"]  # the bootstrap keeps each row's own calendar week
+    hm = harvest_mask(cal, product)
+    d["yr"] = pd.to_datetime(cal).dt.year
+    d["h"] = hm.astype(float)
+    grp = d.groupby(["region", "yr"])
+    dev = (d["rb"] - grp["rb"].transform("mean")).to_numpy()
+    dh = (d["h"] - grp["h"].transform("mean")).to_numpy()
+    out["harvest"] = float((dev * dh).sum() / (dh * dh).sum())  # harvest dummy, region-by-year fixed effects
     dlp, dlf, dlp4, dlf4 = map(np.concatenate, (dlp, dlf, dlp4, dlf4))
     lo, hi = np.quantile(dlf, [0.01, 0.99])
     keep = (dlf >= lo) & (dlf <= hi)
@@ -93,6 +98,7 @@ def bootstrap(df: pd.DataFrame, product: str, B: int = 200, block: int = 52, see
         for s in starts:
             for w in weeks[s:s + block]:
                 g = by[w].copy()
+                g["hweek"] = w
                 g["week"] = weeks[0] + np.timedelta64(7 * shift, "D")
                 parts.append(g)
                 shift += 1

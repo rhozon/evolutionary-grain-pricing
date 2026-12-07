@@ -34,7 +34,7 @@ from numba import njit
 
 from egp import market
 
-RHO_Z = 0.9        # weekly persistence of the local netback shock
+RHO_Z = 0.9        # default weekly persistence of the local netback shock (estimated in calibrate.py)
 NA = 15            # actions of a Q-learner
 D0 = 0.04          # value of storing off-season, share of F (about two months of storage and interest)
 G_SIZE = 0.02      # speed of selection on sizes
@@ -71,11 +71,11 @@ def normal(st):
 # ---------------------------------------------------------------- the core loop
 @njit(cache=True)
 def core(F, harv, nrel, n, par, typ, mstar, kappa, beta, lam, bid, z, asp, ema, sel, K, vac, kprev, Q, grid,
-         st, explore, eps_beta, step0, learn, select, out_price, out_m, out_s, out_K, out_typ, out_search):
-    """Run len(F) weeks in place. par = (mu, dh, rho, sig, sigz). Arrays are (R, n) per buyer, z is (R,);
+         mlast, Fprev, hnext, force, st, explore, eps_beta, step0, learn, select, out_price, out_m, out_s, out_K, out_typ, out_search):
+    """Run len(F) weeks in place. par = (mu, dh, rho, sig, sigz, rho_z, d0). Arrays are (R, n) per buyer, z is (R,);
     Q is (R, n, 2*NA*NA, NA)."""
-    mu, dh, rho, sig, sigz = par[0], par[1], par[2], par[3], par[4]
-    zs = math.sqrt(1.0 - RHO_Z * RHO_Z) * sigz
+    mu, dh, rho, sig, sigz, rz, d0 = par[0], par[1], par[2], par[3], par[4], par[5], par[6]
+    zs = math.sqrt(1.0 - rz * rz) * sigz
     R = nrel.shape[0]
     T = F.shape[0]
     m = np.zeros(n)
@@ -84,13 +84,13 @@ def core(F, harv, nrel, n, par, typ, mstar, kappa, beta, lam, bid, z, asp, ema, 
     act = np.zeros(n, np.int64)
     for t in range(T):
         h = harv[t]
-        A = (D0 + dh * h) / mu
-        Fp = F[t - 1] if t > 0 else F[0]
-        hn = harv[t + 1] if t + 1 < T else harv[t]
+        A = (d0 + dh * h) / mu
+        Fp = F[t - 1] if t > 0 else Fprev
+        hn = harv[t + 1] if t + 1 < T else hnext
         for r in range(R):
             zp = z[r]
             if sigz > 0.0:
-                z[r] = RHO_Z * z[r] + zs * normal(st)
+                z[r] = rz * z[r] + zs * normal(st)
             Nt = (nrel[r] + z[r]) * F[t]
             Np = (nrel[r] + zp) * Fp
             # 1. margins
@@ -107,7 +107,7 @@ def core(F, harv, nrel, n, par, typ, mstar, kappa, beta, lam, bid, z, asp, ema, 
                     rv, cnt = 0.0, 0
                     for j in range(n):
                         if j != i and K[r, j] > 0.0:
-                            rv += out_m[t - 1, r, j] if t > 0 else grid[NA // 2]
+                            rv += mlast[r, j]
                             cnt += 1
                     ridx = _nearest(grid, rv / cnt) if cnt > 0 else NA // 2
                     sidx = h * NA * NA + kprev[r, i] * NA + ridx
@@ -120,6 +120,8 @@ def core(F, harv, nrel, n, par, typ, mstar, kappa, beta, lam, bid, z, asp, ema, 
                         for k in range(1, NA):
                             if Q[r, i, sidx, k] > Q[r, i, sidx, a]:
                                 a = k
+                    if force[0] == r and force[1] == i:  # a forced action (the punishment experiment)
+                        a = force[2]
                     act[i] = a
                     m[i] = grid[a]
                     bid[r, i] = Nt - grid[a] * F[t]
@@ -184,7 +186,7 @@ def core(F, harv, nrel, n, par, typ, mstar, kappa, beta, lam, bid, z, asp, ema, 
                     rv, cnt = 0.0, 0
                     for j in range(n):
                         if j != i and K[r, j] > 0.0:
-                            rv += out_m[t - 1, r, j] if t > 0 else grid[NA // 2]
+                            rv += mlast[r, j]
                             cnt += 1
                     ridx0 = _nearest(grid, rv / cnt) if cnt > 0 else NA // 2
                     s0 = h * NA * NA + kprev[r, i] * NA + ridx0
@@ -233,6 +235,7 @@ def core(F, harv, nrel, n, par, typ, mstar, kappa, beta, lam, bid, z, asp, ema, 
                     if K[r, i] > 0.0:
                         K[r, i] *= alive / tot
             for i in range(n):
+                mlast[r, i] = m[i]
                 out_K[t, r, i] = K[r, i]
                 out_typ[t, r, i] = typ[r, i] if K[r, i] > 0.0 else -1
 
@@ -282,10 +285,10 @@ def _enter(r, i, n, typ, mstar, kappa, beta, lam, bid, asp, ema, sel, K, kprev, 
 
 
 # ---------------------------------------------------------------- Python side
-def margin_grid(mu: float, dh: float, n: int) -> np.ndarray:
+def margin_grid(mu: float, dh: float, n: int, d0: float = D0) -> np.ndarray:
     """Calvano's grid: from 10% below the off-season Nash margin to 10% above the harvest monopsony margin."""
-    mN = market.nash_margin(n, D0 / mu, mu)
-    mM = market.monopsony_margin(n, (D0 + dh) / mu, mu)
+    mN = market.nash_margin(n, d0 / mu, mu)
+    mM = market.monopsony_margin(n, (d0 + dh) / mu, mu)
     span = mM - mN
     return mN - 0.1 * span + 1.2 * span * np.arange(NA) / (NA - 1)
 
@@ -296,14 +299,16 @@ class Market:
     def __init__(self, nrel, n, par, learner_share=0.0, seed=1, Q=None):
         self.nrel = np.asarray(nrel, float)
         R = len(self.nrel)
-        self.n, self.par = n, np.asarray(par, float)
+        par = list(par) + [RHO_Z, D0][len(par) - 5:] if len(par) < 7 else list(par)
+        self.n, self.par = n, np.asarray(par, float)  # (mu, dh, rho, sig, sigz, rho_z, d0); the last two default
         mu, dh = self.par[0], self.par[1]
-        self.grid = margin_grid(mu, dh, n)
+        self.d0 = self.par[6]
+        self.grid = margin_grid(mu, dh, n, self.d0)
         self.st = np.array([np.uint64(seed & 0xFFFFFFFF)], np.uint64)
         nl = int(round(learner_share * n))
         self.typ = np.zeros((R, n), np.int64)
         self.typ[:, :nl] = 1
-        mN = market.nash_margin(n, D0 / mu, mu)
+        mN = market.nash_margin(n, self.d0 / mu, mu)
         self.mstar = np.empty((R, n))
         self.beta = np.empty((R, n))
         self.lam = np.empty((R, n))
@@ -322,20 +327,28 @@ class Market:
         self.vac = np.zeros((R, n), np.int64)
         self.kprev = np.full((R, n), NA // 2, np.int64)
         self.Q = np.zeros((R, n, 2 * NA * NA, NA)) if Q is None else Q.copy()
+        self.mlast = np.full((R, n), self.grid[NA // 2])  # last week's margins, seen by the learners
+        self.Flast = None
         self.started = False
 
-    def run(self, F, harv, explore=False, eps_beta=4e-6, step0=0, learn=True, select=True):
+    def run(self, F, harv, explore=False, eps_beta=4e-6, step0=0, learn=True, select=True, h_next=None, force=None):
+        """Advance len(F) weeks. h_next is the harvest flag of the week after the last one (the learners'
+        next state); by default the last flag repeats. Successive calls continue the same history."""
         F = np.asarray(F, float)
         harv = np.asarray(harv, np.int64)
         R, n, T = len(self.nrel), self.n, len(F)
         if not self.started:
             self.bid[:] = (self.nrel[:, None] - self.mstar) * F[0]
+            self.Flast = F[0]
             self.started = True
+        hn = int(harv[-1] if h_next is None else h_next)
         out = dict(price=np.zeros((T, R)), m=np.zeros((T, R, n)), s=np.zeros((T, R, n)), K=np.zeros((T, R, n)),
                    typ=np.zeros((T, R, n), np.int64), search=np.zeros((T, R), np.int64))
         core(F, harv, self.nrel, n, self.par, self.typ, self.mstar, self.kappa, self.beta, self.lam, self.bid, self.z, self.asp,
-             self.ema, self.sel, self.K, self.vac, self.kprev, self.Q, self.grid, self.st, explore, eps_beta,
+             self.ema, self.sel, self.K, self.vac, self.kprev, self.Q, self.grid, self.mlast, float(self.Flast), hn,
+             np.array(force if force is not None else (-1, -1, -1), np.int64), self.st, explore, eps_beta,
              step0, learn, select, out["price"], out["m"], out["s"], out["K"], out["typ"], out["search"])
+        self.Flast = F[-1]
         return out
 
 
